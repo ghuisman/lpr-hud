@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e10">
+<title>LPR-HUD</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#0c0e10;--ink:#e9ecef;--dim:#8a9096;--red:#eb3c3c;--teal:#5ad2c8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.4 'JetBrains Mono',ui-monospace,monospace;overflow:hidden;touch-action:manipulation}
+#c{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+video{display:none}
+.btn{appearance:none;border:1px solid #ffffff40;background:#0c0e10b0;color:var(--ink);font:inherit;border-radius:10px;min-width:48px;min-height:48px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{background:#ffffff26}
+#bar{position:fixed;top:50%;transform:translateY(-50%);right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px;z-index:5;opacity:.75}
+#rec{position:fixed;z-index:5;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:transparent;padding:0}
+#rec i{display:block;margin:auto;width:54px;height:54px;border-radius:50%;background:var(--red);transition:all .2s}
+#rec.on i{width:28px;height:28px;border-radius:6px}
+@media (orientation:portrait){#rec{right:50%;transform:translateX(50%)}}
+#start,#sheet,#settings{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px;background:#000d}
+#start .box,#sheet .box,#settings .box{width:min(460px,100%);max-height:100%;overflow:auto;background:var(--bg);border:1px solid #ffffff30;border-radius:14px;padding:22px}
+h1{font-size:22px;margin:0 0 6px;letter-spacing:.02em}h2{font-size:17px;margin:0 0 14px}
+p{margin:0 0 14px;color:var(--dim)}
+.go{width:100%;min-height:54px;background:var(--red);border-color:var(--red);font-weight:700;font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff14}
+.row input[type=text],.row input[type=number],.row select{font:inherit;font-size:16px;background:#000;color:var(--ink);border:1px solid #ffffff30;border-radius:8px;padding:8px;width:11em}
+.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
+#msg{margin-top:12px;color:var(--teal);min-height:1.4em}
+.hide{display:none!important}
+.acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.acts .btn{flex:1}
+small{color:var(--dim)}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted></video>
+<canvas id="c"></canvas>
+
+<div id="bar" class="hide">
+  <button class="btn" id="bSet" aria-label="Instellingen">⚙</button>
+  <button class="btn" id="bFs" aria-label="Volledig scherm">⛶</button>
+</div>
+<button id="rec" class="hide" aria-label="Opnemen"><i></i></button>
+
+<div id="start"><div class="box">
+  <h1>LPR // MOBILE UNIT</h1>
+  <p>Cinematische HUD over je telefooncamera: detectie van voertuigen en mensen, afstand en snelheid, GPS en opnemen mét overlay. Kentekens en gezichten worden geblurd; er wordt niets uitgelezen of opgezocht.</p>
+  <p><small>Houd je telefoon liggend in een houder. Niet bedienen tijdens het rijden.</small></p>
+  <button class="btn go" id="bGo">Start camera</button>
+  <div id="msg"></div>
+</div></div>
+
+<div id="settings" class="hide"><div class="box">
+  <h2>Instellingen</h2>
+  <div class="row"><label for="sUnit">Unit-naam</label><input type="text" id="sUnit"></div>
+  <div class="row"><label for="sUnits">Eenheid</label><select id="sUnits"><option value="kmh">km/u</option><option value="mph">mph</option></select></div>
+  <div class="row"><label for="sFov">Kijkhoek camera (°)</label><input type="number" id="sFov" min="40" max="150"></div>
+  <div class="row"><label for="sConf">Min. zekerheid (%)</label><input type="number" id="sConf" min="10" max="90"></div>
+  <div class="row"><label for="sPlate">Kentekens blurren</label><input type="checkbox" id="sPlate"></div>
+  <div class="row"><label for="sFace">Gezichten blurren</label><input type="checkbox" id="sFace"></div>
+  <div class="row"><label for="sMic">Geluid opnemen</label><input type="checkbox" id="sMic"></div>
+  <div class="acts"><button class="btn" id="bClose">Klaar</button></div>
+</div></div>
+
+<div id="sheet" class="hide"><div class="box">
+  <h2>Opname klaar</h2>
+  <p id="sInfo"></p>
+  <div class="acts">
+    <a class="btn" id="bSave" download>Opslaan</a>
+    <button class="btn" id="bShare">Delen</button>
+    <button class="btn" id="bDiscard">Sluiten</button>
+  </div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
